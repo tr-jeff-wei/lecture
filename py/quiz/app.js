@@ -265,21 +265,21 @@ function makeListCalculationQuestion() {
       : Math.min(...values);
   const operationDetails = {
     sum: {
-      label: "加總",
+      label: "total 值",
       initialization: "total = 0",
       update: "        total = total + mylist[i]",
       output: "total",
       explanation: `${values.join(" + ")} = ${answer}`
     },
     max: {
-      label: "最大值",
+      label: "largest 值",
       initialization: `largest = 0`,
       update: "        if mylist[i] > largest:\n            largest = mylist[i]",
       output: "largest",
       explanation: `走訪的數值為 ${values.join(", ")}，最大值是 ${answer}`
     },
     min: {
-      label: "最小值",
+      label: "smallest 值",
       initialization: `smallest = 99`,
       update: "        if mylist[i] < smallest:\n            smallest = mylist[i]",
       output: "smallest",
