@@ -4,8 +4,9 @@ const STORAGE_KEY = "python-practice-room-v1";
 const DAILY_GOAL = 10;
 
 const topics = [
-  { id: "functions", icon: "ƒ", label: "函式輸出", badge: "FUNCTIONS", title: "預測函式執行結果", tipTitle: "先讀定義，再看呼叫", tip: "函式被呼叫時，先把參數代入，再一步一步計算 return 的結果。" },
   { id: "variables", icon: "x=", label: "變數應用", badge: "VARIABLES", title: "追蹤變數賦值與運算", tipTitle: "留意變數目前儲存的值", tip: "賦值會把右側目前的值存入左側；交換可用暫存變數，並留意 /、//、% 的差異。" },
+  { id: "loops", icon: "↻", label: "重複迴圈", badge: "LOOPS", title: "掌握 for、while 與迴圈控制", tipTitle: "先追蹤每一輪的變化", tip: "for 會走訪一組值；while 會在條件為 True 時重複。continue 跳過本輪，break 直接結束迴圈。" },
+  { id: "functions", icon: "ƒ", label: "函式輸出", badge: "FUNCTIONS", title: "預測函式執行結果", tipTitle: "先讀定義，再看呼叫", tip: "函式被呼叫時，先把參數代入，再一步一步計算 return 的結果。" },
   { id: "trace", icon: "↳", label: "函式追蹤", badge: "TRACE", title: "追蹤函式之間的傳遞", tipTitle: "把每個變數寫下來", tip: "依序計算 d、e、f。每個函式回傳的值，會成為下一步的輸入。" },
   { id: "range", icon: "↗", label: "range() 練習", badge: "RANGE", title: "熟悉 range 的不同寫法", tipTitle: "留意參數代表的意義", tip: "range(stop) 從 0 開始；range(start, stop) 的 step 預設為 1。" },
   { id: "list", icon: "▤", label: "List 與 range", badge: "LIST · RANGE", title: "追蹤串列如何建立", tipTitle: "range 的 stop 不會被取到", tip: "range(start, stop, step) 從 start 開始，每次加上 step，直到小於 stop。" },
@@ -107,7 +108,7 @@ function renderCode(source) {
   return escaped
     .replace(/(#.*)$/gm, '<span class="comment">$1</span>')
     .replace(/('(?:[^'\\]|\\.)*')/g, '<span class="str">$1</span>')
-    .replace(/\b(def|return|for|in|if|else|range|print)\b/g, '<span class="kw">$1</span>')
+    .replace(/\b(def|return|for|in|if|else|while|continue|break|range|print)\b/g, '<span class="kw">$1</span>')
     .replace(/\b(fa|fb|fc|append|len)\b/g, '<span class="fn">$1</span>')
     .replace(/\b\d+\b/g, '<span class="num">$&</span>');
 }
@@ -389,9 +390,112 @@ function makeRangeQuestion() {
   };
 }
 
+function makeLoopQuestion() {
+  const templates = [
+    () => {
+      const stop = randomInt(3, 8);
+      return loopQuestion(`for i in range(${stop}):\n    print(i)`, `會印出哪些數字？`, Array.from({ length: stop }, (_, i) => i).join(","), `range(${stop}) 從 0 開始，印出 0 到 ${stop - 1}。`, "range 的 stop 不會被取到。", "values");
+    },
+    () => {
+      const start = randomInt(1, 4);
+      const stop = randomInt(start + 3, start + 7);
+      return loopQuestion(`for i in range(${start}, ${stop}):\n    print(i)`, `會印出哪些數字？`, Array.from({ length: stop - start }, (_, i) => start + i).join(","), `從 ${start} 開始，逐次加 1，直到 ${stop - 1}，所以共印出 ${stop - start} 個數字。`, "先寫出 start，再數到 stop 前一個數字。", "values");
+    },
+    () => {
+      const stop = randomInt(3, 7);
+      const answer = (stop * (stop - 1)) / 2;
+      return loopQuestion(`total = 0\nfor i in range(${stop}):\n    total = total + i\nprint(total)`, "total 的輸出結果", String(answer), `每輪把 i 加到 total：0 到 ${stop - 1} 的總和是 ${answer}。`, "逐輪更新 total，不要只看最後一個 i。", "number");
+    },
+    () => {
+      const start = randomInt(1, 3);
+      const stop = randomInt(4, 7);
+      const answer = Array.from({ length: stop - start }, (_, i) => start + i).reduce((total, value) => total * value, 1);
+      return loopQuestion(`result = 1\nfor i in range(${start}, ${stop}):\n    result = result * i\nprint(result)`, "result 的輸出結果", String(answer), `result 依序乘上 ${Array.from({ length: stop - start }, (_, i) => start + i).join("、")}，結果是 ${answer}。`, "每一輪都把目前的 i 乘進 result。", "number");
+    },
+    () => {
+      const limit = randomInt(3, 6);
+      return loopQuestion(`count = 0\nwhile count < ${limit}:\n    count = count + 1\nprint(count)`, "count 的輸出結果", String(limit), `count 從 0 開始，每輪加 1；當 count 等於 ${limit} 時，條件不成立，迴圈停止。`, "先看每輪如何改變 count，再判斷何時不再小於 limit。", "number");
+    },
+    () => {
+      const start = randomInt(2, 5);
+      const answer = start + 3;
+      return loopQuestion(`n = ${start}\nwhile n <= ${answer}:\n    n = n + 1\nprint(n)`, "n 的輸出結果", String(answer + 1), `n 會從 ${start} 加到 ${answer}，下一輪檢查時變成 ${answer + 1}，條件不成立後才印出。`, "while 會先檢查條件；離開迴圈時 n 已經多加了一次。", "number");
+    },
+    () => {
+      const start = randomInt(5, 8);
+      const answer = start - 4;
+      return loopQuestion(`n = ${start}\nwhile n > ${answer}:\n    n = n - 1\nprint(n)`, "n 的輸出結果", String(answer), `n 每輪減 1，直到 n 不再大於 ${answer}；最後輸出 ${answer}。`, "追蹤 n：${start}、${start - 1}……，直到條件變成 False。", "number");
+    },
+    () => {
+      const limit = randomInt(8, 12);
+      const step = randomInt(2, 3);
+      const values = [];
+      for (let value = 0; value < limit; value += step) values.push(value);
+      return loopQuestion(`n = 0\nwhile n < ${limit}:\n    print(n)\n    n = n + ${step}`, "會印出哪些數字？", values.join(","), `n 從 0 開始，每輪增加 ${step}，小於 ${limit} 時才印出：${values.join("、")}。`, "每輪先印出 n，再把 n 增加指定的 step。", "values");
+    },
+    () => {
+      const values = Array.from({ length: 5 }, () => randomInt(1, 9));
+      const answer = values.reduce((total, value) => total + value, 0);
+      return loopQuestion(`numbers = ${pythonList(values)}\ntotal = 0\nfor number in numbers:\n    total = total + number\nprint(total)`, "total 的輸出結果", String(answer), `${values.join(" + ")} = ${answer}，for 會逐一走訪串列元素。`, "先列出每個 number，再逐一加到 total。", "number");
+    },
+    () => {
+      const values = Array.from({ length: 5 }, () => randomInt(1, 9));
+      const answer = values.filter((value) => value > 5).length;
+      return loopQuestion(`numbers = ${pythonList(values)}\ncount = 0\nfor number in numbers:\n    if number > 5:\n        count = count + 1\nprint(count)`, "count 的輸出結果", String(answer), `大於 5 的數字有 ${answer} 個；只有符合 if 的輪次會增加 count。`, "逐一檢查每個 number 是否大於 5。", "number");
+    },
+    () => {
+      const skip = randomInt(2, 4);
+      const values = [0, 1, 2, 3, 4, 5].filter((value) => value !== skip);
+      return loopQuestion(`for i in range(6):\n    if i == ${skip}:\n        continue\n    print(i)`, "會印出哪些數字？", values.join(","), `i 等於 ${skip} 時執行 continue，跳過這一輪，因此不會印出 ${skip}。`, "continue 只跳過目前這一輪，迴圈仍會繼續。", "values");
+    },
+    () => {
+      const stop = randomInt(3, 5);
+      const values = Array.from({ length: stop }, (_, i) => i);
+      return loopQuestion(`total = 0\nfor i in range(8):\n    if i == ${stop}:\n        continue\n    total = total + i\nprint(total)`, "total 的輸出結果", String(28 - stop), `0 到 7 的總和是 28；continue 跳過 ${stop}，所以結果是 ${28 - stop}。`, "先算完整總和，再扣掉被 continue 跳過的數字。", "number");
+    },
+    () => {
+      const stop = randomInt(3, 5);
+      const values = Array.from({ length: stop }, (_, i) => i);
+      return loopQuestion(`for i in range(8):\n    if i == ${stop}:\n        break\n    print(i)`, "會印出哪些數字？", values.join(","), `i 走到 ${stop} 時遇到 break，迴圈立刻結束，所以只印出 0 到 ${stop - 1}。`, "break 會直接離開整個迴圈，不只是跳過一輪。", "values");
+    },
+    () => {
+      const limit = randomInt(5, 7);
+      return loopQuestion(`total = 0\nfor i in range(1, 10):\n    if i == ${limit}:\n        break\n    total = total + i\nprint(total)`, "total 的輸出結果", String(((limit - 1) * limit) / 2), `i 到 ${limit} 時 break，所以只加總 1 到 ${limit - 1}，結果是 ${(limit - 1) * limit / 2}。`, "遇到 break 前，只有 1 到 limit - 1 會被加總。", "number");
+    },
+    () => {
+      const target = randomInt(4, 6);
+      return loopQuestion(`i = 0\nwhile True:\n    i = i + 1\n    if i == ${target}:\n        break\nprint(i)`, "i 的輸出結果", String(target), `while True 原本會一直重複，但 i 等於 ${target} 時執行 break，因此輸出 ${target}。`, "找出哪一輪觸發 break；break 會結束 while True。", "number");
+    },
+    () => {
+      const target = randomInt(2, 4);
+      const values = Array.from({ length: 6 }, (_, i) => i).filter((value) => value !== target);
+      return loopQuestion(`for i in range(6):\n    if i == ${target}:\n        continue\n    if i == 5:\n        break\n    print(i)`, "會印出哪些數字？", values.slice(0, -1).join(","), `先跳過 ${target}；i 到 5 時 break，且 5 不會印出，因此結果為 ${values.slice(0, -1).join("、")}。`, "依序判斷 continue，再判斷 break；注意 break 那一輪的 print 不會執行。", "values");
+    },
+    () => {
+      const start = randomInt(2, 4);
+      const end = randomInt(6, 8);
+      const values = [];
+      for (let i = start; i <= end; i += 2) values.push(i);
+      return loopQuestion(`i = ${start}\nwhile i <= ${end}:\n    print(i)\n    i = i + 2`, "會印出哪些數字？", values.join(","), `i 從 ${start} 開始，每輪增加 2，直到不大於 ${end}：${values.join("、")}。`, "每輪先輸出 i，再加 2。", "values");
+    }
+  ];
+  return templates[randomInt(0, templates.length - 1)]();
+}
+
+function loopQuestion(source, label, answer, explanation, hint, answerType) {
+  return {
+    source,
+    fields: [{ label, placeholder: answerType === "values" ? "以逗號分隔，例如：0, 1, 2" : "輸入整數" }],
+    answers: [answer],
+    explanation,
+    hint
+  };
+}
+
 function buildQuestion(topicId) {
   if (topicId === "functions") return makeFunctionQuestion();
   if (topicId === "variables") return makeVariableQuestion();
+  if (topicId === "loops") return makeLoopQuestion();
   if (topicId === "trace") return makeTraceQuestion();
   if (topicId === "list") return makeListQuestion(false);
   if (topicId === "list2") return makeListQuestion(true);
@@ -653,7 +757,7 @@ function validateImportedBackup(backup) {
   const categoryStats = emptyCategoryStats();
   for (const topic of topics) {
     const category = data.categoryStats[topic.id];
-    if (!category && ["list-calc", "variables"].includes(topic.id)) continue;
+    if (!category && ["list-calc", "variables", "loops"].includes(topic.id)) continue;
     if (!category || !isCount(category.attempted) || !isCount(category.wrong) || category.wrong > category.attempted) {
       throw new Error(`「${topic.label}」的統計資料格式不正確。`);
     }

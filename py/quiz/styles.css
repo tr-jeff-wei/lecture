@@ -193,6 +193,7 @@ kbd { color: #7d899a; border: 1px solid #dfe4ec; border-radius: 4px; background:
 .dot-list { background: #e6a84b; }
 .dot-list2 { background: #9673d6; }
 .dot-variables { background: #54a987; }
+.dot-loops { background: #d78358; }
 .dot-list-calc { background: #4a9cc1; }
 .dot-condition { background: #e47e83; }
 .dot-range { background: #4a9cc1; }
