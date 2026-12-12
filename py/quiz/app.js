@@ -5,10 +5,11 @@ const DAILY_GOAL = 10;
 
 const topics = [
   { id: "variables", icon: "x=", label: "變數應用", badge: "VARIABLES", title: "追蹤變數賦值與運算", tipTitle: "留意變數目前儲存的值", tip: "賦值會把右側目前的值存入左側；交換可用暫存變數，並留意 /、//、% 的差異。" },
+  { id: "range", icon: "↗", label: "range() 練習", badge: "RANGE", title: "熟悉 range 的不同寫法", tipTitle: "留意參數代表的意義", tip: "range(stop) 從 0 開始；range(start, stop) 的 step 預設為 1。" },
   { id: "loops", icon: "↻", label: "重複迴圈", badge: "LOOPS", title: "掌握 for、while 與迴圈控制", tipTitle: "先追蹤每一輪的變化", tip: "for 會走訪一組值；while 會在條件為 True 時重複。continue 跳過本輪，break 直接結束迴圈。" },
+  { id: "strings", icon: "Aa", label: "字串基礎", badge: "STRING", title: "預測字串的輸出結果", tipTitle: "分清楚字串和它的輸出", tip: "引號用來標記字串，不會被 print 印出。作答時請保留大小寫和字詞之間的空格。" },
   { id: "functions", icon: "ƒ", label: "函式輸出", badge: "FUNCTIONS", title: "預測函式執行結果", tipTitle: "先讀定義，再看呼叫", tip: "函式被呼叫時，先把參數代入，再一步一步計算 return 的結果。" },
   { id: "trace", icon: "↳", label: "函式追蹤", badge: "TRACE", title: "追蹤函式之間的傳遞", tipTitle: "把每個變數寫下來", tip: "依序計算 d、e、f。每個函式回傳的值，會成為下一步的輸入。" },
-  { id: "range", icon: "↗", label: "range() 練習", badge: "RANGE", title: "熟悉 range 的不同寫法", tipTitle: "留意參數代表的意義", tip: "range(stop) 從 0 開始；range(start, stop) 的 step 預設為 1。" },
   { id: "list", icon: "▤", label: "List 與 range", badge: "LIST · RANGE", title: "追蹤串列如何建立", tipTitle: "range 的 stop 不會被取到", tip: "range(start, stop, step) 從 start 開始，每次加上 step，直到小於 stop。" },
   { id: "list2", icon: "⌗", label: "List 索引與長度", badge: "LIST · INDEX", title: "讀取串列長度與索引", tipTitle: "索引從 0 開始", tip: "串列第一個元素在 mylist[0]。len(mylist) 則是元素的總數。" },
   { id: "condition", icon: "◇", label: "List 與 if", badge: "LIST · IF", title: "依條件轉換串列元素", tipTitle: "逐一檢查每個元素", tip: "for 迴圈每次取出一個元素，再依 if 條件決定要放進哪個結果。" },
@@ -492,7 +493,35 @@ function loopQuestion(source, label, answer, explanation, hint, answerType) {
   };
 }
 
+const stringQuestions = [
+  ['print("Hello")', "Hello", "觀察引號包住的內容。", "print 印出 Hello，不包含引號。"],
+  ['print("12" + "3")', "123", "引號中的數字是字串。", "+ 會把兩段文字接成 123，而不是做加法。"],
+  ['print("ha" * 3)', "hahaha", "乘號右邊是重複次數。", "三個 ha 接在一起，中間沒有空格。"],
+  ['print(len("ice tea"))', "7", "空格也算一個字元。", "ice 和 tea 各有三個字母，加上一個空格，共七個字元。"],
+  ['word = "Python"\nprint(word[2])', "t", "第一個字元的索引是 0。", "P、y、t 的索引依序是 0、1、2。"],
+  ['word = "lemon"\nprint(word[-2])', "o", "從右邊數，最後一個字元的索引是 -1。", "最後一個字元是 n，倒數第二個是 o。"],
+  ['word = "notebook"\nprint(word[4:7])', "boo", "切片包含起點，不包含終點。", "索引 4、5、6 的字元依序為 b、o、o。"],
+  ['word = "abcdef"\nprint(word[::2])', "ace", "切片的第三個數字是步長。", "從索引 0 開始，每次前進兩格，取出 a、c、e。"],
+  ['print("PyThOn".lower())', "python", "lower 只改變字母的大小寫。", "所有大寫字母都轉成小寫，所以印出 python。"],
+  ['print("go!".upper())', "GO!", "標點符號沒有大小寫。", "g 和 o 轉成大寫，驚嘆號保持不變。"],
+  ['text = "  red tea  "\nprint(text.strip())', "red tea", "區分兩端和中間的空格。", "strip 移除兩端空白，但保留 red 和 tea 之間的空格。"],
+  ['print("banana".replace("a", "o"))', "bonono", "找出每一個要替換的字母。", "三個 a 都換成 o，其餘字母維持原樣。"],
+  ['print("mississippi".count("ss"))', "2", "尋找相鄰的兩個 s。", "mississippi 中有兩組 ss，count 因此回傳 2。"],
+  ['print("Cat" in "catalog")', "False", "比對字串時要注意大小寫。", "catalog 包含小寫的 cat，但不包含大寫 C 開頭的 Cat。"],
+  ['colors = "red/green/blue".split("/")\nprint(colors[1])', "green", "先用斜線分段，再看索引。", "分段後依序是 red、green、blue，索引 1 指向 green。"]
+];
+
+let remainingStringQuestions = [];
+
+function makeStringQuestion() {
+  if (!remainingStringQuestions.length) remainingStringQuestions = [...stringQuestions];
+  const index = randomInt(0, remainingStringQuestions.length - 1);
+  const [[source, answer, hint, explanation]] = remainingStringQuestions.splice(index, 1);
+  return { source, answers: [answer], hint, explanation, fields: [{ label: "程式會印出什麼？", placeholder: "輸入輸出結果，不需加引號" }] };
+}
+
 function buildQuestion(topicId) {
+  if (topicId === "strings") return makeStringQuestion();
   if (topicId === "functions") return makeFunctionQuestion();
   if (topicId === "variables") return makeVariableQuestion();
   if (topicId === "loops") return makeLoopQuestion();
@@ -757,7 +786,7 @@ function validateImportedBackup(backup) {
   const categoryStats = emptyCategoryStats();
   for (const topic of topics) {
     const category = data.categoryStats[topic.id];
-    if (!category && ["list-calc", "variables", "loops"].includes(topic.id)) continue;
+    if (!category && ["list-calc", "variables", "loops", "strings"].includes(topic.id)) continue;
     if (!category || !isCount(category.attempted) || !isCount(category.wrong) || category.wrong > category.attempted) {
       throw new Error(`「${topic.label}」的統計資料格式不正確。`);
     }
