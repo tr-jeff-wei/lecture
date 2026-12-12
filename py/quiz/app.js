@@ -2,6 +2,7 @@
 
 const STORAGE_KEY = "python-practice-room-v1";
 const DAILY_GOAL = 10;
+const UPLOAD_URL = "https://script.google.com/macros/s/AKfycbw9PXSMK4kRGLdWHz1N_IwfhBivmaN869tIAu1dfhii4X5Mao5mYTb_2kq_i8xGWCxV/exec"; // 填入下方 Google Apps Script 網頁應用程式的 /exec 部署網址。
 
 const topics = [
   { id: "variables", icon: "x=", label: "變數應用", badge: "VARIABLES", title: "追蹤變數賦值與運算", tipTitle: "留意變數目前儲存的值", tip: "賦值會把右側目前的值存入左側；交換可用暫存變數，並留意 /、//、% 的差異。" },
@@ -60,6 +61,28 @@ function normalizeCompletedDays(days) {
   }))];
 }
 
+function readDailyCategories(record) {
+  const counts = emptyCategoryStats();
+  if (record.date !== todayDate()) return counts;
+  for (const { id } of topics) {
+    const item = record.dailyCategories?.[id];
+    if (item && Number.isSafeInteger(item.attempted) && Number.isSafeInteger(item.wrong)
+        && item.wrong >= 0 && item.attempted >= item.wrong) {
+      counts[id] = { attempted: item.attempted, wrong: item.wrong };
+    }
+  }
+  return counts;
+}
+
+function startCurrentDay() {
+  if (stats.date !== todayDate()) {
+    stats.date = todayDate();
+    stats.attemptedToday = 0;
+    stats.dailyCategories = emptyCategoryStats();
+  }
+  stats.dailyCategories ??= emptyCategoryStats();
+}
+
 function loadStats() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
@@ -77,6 +100,7 @@ function loadStats() {
     return {
       ...defaults,
       ...saved,
+      dailyCategories: readDailyCategories(saved),
       categoryStats,
       completedDays,
       mistakes: Array.isArray(saved.mistakes) ? saved.mistakes : [],
@@ -680,6 +704,9 @@ function checkAnswer() {
   }
   const correct = inputs.every((input, index) => normalizeAnswer(input.value, currentQuestion.answers[index]));
   answered = true;
+  startCurrentDay();
+  stats.dailyCategories[activeTopic].attempted += 1;
+  if (!correct) stats.dailyCategories[activeTopic].wrong += 1;
   stats.attemptedToday += 1;
   if (stats.attemptedToday >= DAILY_GOAL && !stats.completedDays.includes(stats.date)) {
     stats.completedDays.push(stats.date);
@@ -747,6 +774,36 @@ function showRecordStatus(message, isError = false) {
   status.classList.toggle("record-status-error", isError);
   status.hidden = false;
 }
+
+$("#upload-today").addEventListener("click", async (event) => {
+  const nickname = window.prompt("輸入暱稱")?.trim();
+  if (!nickname) return;
+  if (!UPLOAD_URL) return window.alert("尚未設定 Google 試算表上傳網址。");
+  startCurrentDay();
+  const categories = topics.map(({ id, label }) => {
+    const { attempted, wrong } = stats.dailyCategories[id];
+    return { label, attempted, correct: attempted - wrong, wrong };
+  });
+  const known = categories.reduce((sum, item) => sum + item.attempted, 0);
+  const unclassified = stats.attemptedToday - known;
+  if (unclassified > 0 && !window.confirm(`今日有 ${unclassified} 題舊紀錄沒有分類明細，將另列為未分類。繼續上傳嗎？`)) return;
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = "上傳中…";
+  try {
+    const response = await fetch(UPLOAD_URL, {
+      method: "POST",
+      body: JSON.stringify({ nickname, date: stats.date, categories, unclassified })
+    });
+    if (!response.ok || !(await response.json()).ok) throw new Error();
+    window.alert("今日練習已上傳。");
+  } catch {
+    window.alert("未能確認上傳結果，請查看試算表紀錄與部署設定。");
+  } finally {
+    button.disabled = false;
+    button.textContent = "上傳今日練習";
+  }
+});
 
 function exportRecords() {
   const backup = {
@@ -829,6 +886,7 @@ function validateImportedBackup(backup) {
   return {
     ...defaults,
     correct: data.correct,
+    dailyCategories: readDailyCategories(data),
     wrong: data.wrong,
     streak: data.streak,
     attemptedToday,

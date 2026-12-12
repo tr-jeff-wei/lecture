@@ -256,7 +256,14 @@ kbd { color: #7d899a; border: 1px solid #dfe4ec; border-radius: 4px; background:
   .tip-divider, .tip-footer { display: none; }
 }
 
+@media (width > 560px) {
+  .sidebar { overflow-y: auto; }
+  .sidebar > * { flex-shrink: 0; }
+}
+
 @media (max-width: 560px) {
+  .breadcrumb > span { display: none; }
+  .topbar-right { gap: 5px; }
   .sidebar { position: fixed; inset: auto 0 0; width: auto; height: 62px; padding: 5px 8px; border-right: 0; border-top: 1px solid var(--line); flex-direction: row; justify-content: center; background: rgba(255,255,255,.97); }
   .brand, .sidebar-bottom { display: none; }
   .topic-nav { display: flex; justify-content: space-around; gap: 0; margin: 0; }
